@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원자재 단가 동향(참고용)</title>
+<link rel="stylesheet" href="assets/style.css">
+<!-- 그래프: Chart.js 4.6.3, 엑셀: SheetJS Community Edition 0.20.3 (2026-12-22 확인한 최신 버전으로 고정) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<!-- 로컬에서 파일로 열 때 쓰는 자료 묶음. 웹 주소로 열면 data/*.json을 직접 읽는다 -->
+<script src="data/bundle.js"></script>
+<script src="assets/calc.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <div class="title-row">
+      <h1>원자재 단가 동향 <span class="muted">(참고용)</span></h1>
+      <div class="unit-toggle" role="group" aria-label="단위">
+        <button type="button" data-unit="krw">원/kg</button>
+        <button type="button" data-unit="usd">USD/kg</button>
+      </div>
+    </div>
+    <p id="meta" class="meta">자료를 불러오는 중…</p>
+    <div id="bands"></div>
+    <p id="summary" class="summary"></p>
+    <p id="settingsLine" class="settings-line"></p>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="elements" aria-selected="true">원소재 가격</button>
+      <button type="button" role="tab" data-tab="materials" aria-selected="false">재질 단가</button>
+      <button type="button" role="tab" data-tab="settings" aria-selected="false">설정·안내</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="loading" class="state-box">자료를 불러오는 중…</div>
+  <div id="loadError" class="state-box error" hidden>
+    자료를 불러오지 못했습니다. 새로고침해 주세요
+    <button type="button" id="retryBtn">다시 시도</button>
+  </div>
+
+  <!-- S1 원소재 가격 -->
+  <section id="tab-elements" class="tab-panel" role="tabpanel" hidden>
+    <div class="toolbar">
+      <div class="period" role="group" aria-label="기간"></div>
+      <button type="button" class="btn" id="xlsxElements">엑셀 내려받기</button>
+    </div>
+    <div id="cards" class="cards"></div>
+    <details class="howto">
+      <summary>계산 방법</summary>
+      <div id="howtoElements"></div>
+    </details>
+  </section>
+
+  <!-- S2 재질 단가 -->
+  <section id="tab-materials" class="tab-panel" role="tabpanel" hidden>
+    <div class="toolbar">
+      <div class="period" role="group" aria-label="기간"></div>
+      <button type="button" class="btn" id="xlsxMaterials">엑셀 내려받기</button>
+    </div>
+    <div class="mat-layout">
+      <aside class="mat-side">
+        <h2 class="side-title">재질군</h2>
+        <div id="groupList" class="group-list"></div>
+        <h2 class="side-title">형상</h2>
+        <div id="formButtons" class="form-buttons"></div>
+        <label class="side-title" for="ymSelect">기준월</label>
+        <select id="ymSelect"></select>
+      </aside>
+      <div class="mat-main">
+        <div id="matResult"></div>
+        <div class="chart-box"><h3 id="matChartTitle">추정 단가 추이</h3><div class="chart-wrap tall"><canvas id="matChart"></canvas></div></div>
+        <details id="allTable" class="howto">
+          <summary>전 재질 표</summary>
+          <div id="allTableBody"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- S3 설정·안내 -->
+  <section id="tab-settings" class="tab-panel" role="tabpanel" hidden>
+    <form id="settingsForm" class="settings-form" novalidate>
+      <h2>변동 기준과 할증</h2>
+      <p class="muted">바꾼 값은 이 브라우저에만 저장됩니다. 다른 사람이나 다른 브라우저에는 영향이 없습니다.</p>
+      <div class="field">
+        <label for="inThreshold">변동 기준 (%)</label>
+        <input id="inThreshold" inputmode="decimal" autocomplete="off">
+        <p class="hint">직전 달 대비 이 값보다 크게 오르거나 내리면 배지를 붙입니다. 1~50, 소수 한 자리까지</p>
+        <p class="err" id="errThreshold"></p>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="inCasting">주조 할증 (%)</label><input id="inCasting" inputmode="decimal" autocomplete="off"><p class="err" id="errCasting"></p></div>
+        <div class="field"><label for="inBar">봉재 할증 (%)</label><input id="inBar" inputmode="decimal" autocomplete="off"><p class="err" id="errBar"></p></div>
+        <div class="field"><label for="inPlate">판재 할증 (%)</label><input id="inPlate" inputmode="decimal" autocomplete="off"><p class="err" id="errPlate"></p></div>
+      </div>
+      <p class="hint">할증은 0~300, 소수 한 자리까지. 추정 단가 = 원소재비 × (1 + 할증률)</p>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="saveBtn">저장</button>
+        <button type="button" class="btn" id="resetBtn">기본값으로 되돌리기</button>
+        <span id="savedMsg" class="saved" hidden>저장했습니다</span>
+      </div>
+    </form>
+    <div id="guide" class="guide"></div>
+  </section>
+</main>
+
+<dialog id="elDialog" aria-labelledby="dlgTitle">
+  <div class="dlg-head">
+    <h2 id="dlgTitle"></h2>
+    <button type="button" class="btn" id="dlgClose">닫기</button>
+  </div>
+  <p id="dlgSub" class="muted"></p>
+  <div class="chart-wrap tall"><canvas id="dlgChart"></canvas></div>
+  <div id="dlgTable" class="table-scroll"></div>
+</dialog>
+
+<footer class="site-footer">
+  <div class="wrap" id="footer"></div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

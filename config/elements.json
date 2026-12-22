@@ -1,0 +1,9 @@
+[
+  {"id": "Ni", "name_ko": "니켈", "hs_code": "750210", "product_ko": "니켈(합금하지 않은 것)", "content": 1, "min_weight_kg": 1000},
+  {"id": "Cr", "name_ko": "크롬", "hs_code": "720241", "product_ko": "고탄소 페로크롬(C 4% 초과)", "content": 0.60, "min_weight_kg": 1000},
+  {"id": "Mo", "name_ko": "몰리브덴", "hs_code": "261310", "product_ko": "배소 몰리브덴 정광(제강용 산화몰리브덴)", "content": 0.57, "min_weight_kg": 1000},
+  {"id": "Mn", "name_ko": "망간", "hs_code": "720211", "product_ko": "고탄소 페로망간(C 2% 초과)", "content": 0.75, "min_weight_kg": 1000},
+  {"id": "Fe", "name_ko": "철", "hs_code": "720449", "product_ko": "철 스크랩(기타)", "content": 1, "min_weight_kg": 1000},
+  {"id": "Cu", "name_ko": "구리", "hs_code": "740311", "product_ko": "정제 구리 캐소드", "content": 1, "min_weight_kg": 1000},
+  {"id": "Al", "name_ko": "알루미늄", "hs_code": "760110", "product_ko": "알루미늄(합금하지 않은 것)", "content": 1, "min_weight_kg": 1000}
+]

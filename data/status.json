@@ -1,0 +1,12 @@
+{
+ "last_run_at": "2026-12-22T21:50:25+09:00",
+ "last_result": "ok",
+ "message": "정상 (2021-11~2026-11, 원소 7개)",
+ "latest_ym": "2026-11",
+ "source_versions": {
+  "customs": "관세청 품목별 국가별 수출입실적(GW) getNitemtradeList, 전 국가 합산",
+  "fx": "한국은행 ECOS 731Y004/M/0000001/0000100 (원/미국달러 매매기준율 월평균)",
+  "ecos_key": "sample"
+ },
+ "last_success_at": "2026-12-22T21:50:25+09:00"
+}

@@ -1,0 +1,279 @@
+[
+  {
+    "id": "gray_iron",
+    "group_ko": "회주철",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A48 Class 30",
+        "composition": {
+          "Mn": 0.6
+        },
+        "other_pct": 5.5
+      }
+    },
+    "note": "기타 = C·Si"
+  },
+  {
+    "id": "ductile_iron",
+    "group_ko": "구상흑연주철",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A536 65-45-12",
+        "composition": {
+          "Mn": 0.3
+        },
+        "other_pct": 6.0
+      }
+    }
+  },
+  {
+    "id": "carbon_steel",
+    "group_ko": "탄소강",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A216 WCB",
+        "composition": {
+          "Mn": 0.9
+        },
+        "other_pct": 0.8
+      },
+      "bar": {
+        "astm": "ASTM A108 1020",
+        "composition": {
+          "Mn": 0.45
+        },
+        "other_pct": 0.5
+      },
+      "plate": {
+        "astm": "ASTM A516 Gr.70",
+        "composition": {
+          "Mn": 1.0
+        },
+        "other_pct": 0.6
+      }
+    }
+  },
+  {
+    "id": "cr12",
+    "group_ko": "12% Cr",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A487 CA6NM",
+        "composition": {
+          "Ni": 4.0,
+          "Cr": 12.75,
+          "Mo": 0.7,
+          "Mn": 0.5
+        },
+        "other_pct": 0.5
+      },
+      "bar": {
+        "astm": "ASTM A276 410",
+        "composition": {
+          "Cr": 12.5,
+          "Mn": 0.5
+        },
+        "other_pct": 0.8
+      },
+      "plate": {
+        "astm": "ASTM A240 410",
+        "composition": {
+          "Cr": 12.5,
+          "Mn": 0.5
+        },
+        "other_pct": 0.8
+      }
+    }
+  },
+  {
+    "id": "ss304",
+    "group_ko": "304 스테인리스",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A351 CF8",
+        "composition": {
+          "Ni": 9.5,
+          "Cr": 19.5,
+          "Mn": 0.8
+        },
+        "other_pct": 1.5
+      },
+      "bar": {
+        "astm": "ASTM A276 304",
+        "composition": {
+          "Ni": 9.25,
+          "Cr": 19.0,
+          "Mn": 1.0
+        },
+        "other_pct": 0.8
+      },
+      "plate": {
+        "astm": "ASTM A240 304",
+        "composition": {
+          "Ni": 9.25,
+          "Cr": 19.0,
+          "Mn": 1.0
+        },
+        "other_pct": 0.8
+      }
+    }
+  },
+  {
+    "id": "ss316",
+    "group_ko": "316 스테인리스",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A351 CF8M",
+        "composition": {
+          "Ni": 10.5,
+          "Cr": 19.5,
+          "Mo": 2.5,
+          "Mn": 0.8
+        },
+        "other_pct": 1.5
+      },
+      "bar": {
+        "astm": "ASTM A276 316",
+        "composition": {
+          "Ni": 12.0,
+          "Cr": 17.0,
+          "Mo": 2.5,
+          "Mn": 1.0
+        },
+        "other_pct": 0.8
+      },
+      "plate": {
+        "astm": "ASTM A240 316",
+        "composition": {
+          "Ni": 12.0,
+          "Cr": 17.0,
+          "Mo": 2.5,
+          "Mn": 1.0
+        },
+        "other_pct": 0.8
+      }
+    }
+  },
+  {
+    "id": "duplex",
+    "group_ko": "듀플렉스",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A890 Gr.4A",
+        "composition": {
+          "Ni": 5.5,
+          "Cr": 22.25,
+          "Mo": 3.0,
+          "Mn": 0.75
+        },
+        "other_pct": 1.2
+      },
+      "bar": {
+        "astm": "ASTM A276 S31803",
+        "composition": {
+          "Ni": 5.5,
+          "Cr": 22.0,
+          "Mo": 3.0,
+          "Mn": 1.0
+        },
+        "other_pct": 0.9
+      },
+      "plate": {
+        "astm": "ASTM A240 S31803",
+        "composition": {
+          "Ni": 5.5,
+          "Cr": 22.0,
+          "Mo": 3.0,
+          "Mn": 1.0
+        },
+        "other_pct": 0.9
+      }
+    }
+  },
+  {
+    "id": "super_duplex",
+    "group_ko": "슈퍼 듀플렉스",
+    "balance": "Fe",
+    "forms": {
+      "casting": {
+        "astm": "ASTM A890 Gr.6A",
+        "composition": {
+          "Ni": 7.5,
+          "Cr": 25.0,
+          "Mo": 3.5,
+          "Mn": 0.5,
+          "Cu": 0.75
+        },
+        "other_pct": 1.7
+      },
+      "bar": {
+        "astm": "ASTM A276 S32760",
+        "composition": {
+          "Ni": 7.0,
+          "Cr": 25.0,
+          "Mo": 3.5,
+          "Mn": 0.5,
+          "Cu": 0.75
+        },
+        "other_pct": 1.5
+      },
+      "plate": {
+        "astm": "ASTM A240 S32760",
+        "composition": {
+          "Ni": 7.0,
+          "Cr": 25.0,
+          "Mo": 3.5,
+          "Mn": 0.5,
+          "Cu": 0.75
+        },
+        "other_pct": 1.5
+      }
+    },
+    "note": "기타 = W·N 등"
+  },
+  {
+    "id": "nab",
+    "group_ko": "니켈 알루미늄 청동",
+    "balance": "Cu",
+    "forms": {
+      "casting": {
+        "astm": "ASTM B148 C95800",
+        "composition": {
+          "Ni": 4.5,
+          "Mn": 1.2,
+          "Al": 9.0,
+          "Fe": 4.0
+        },
+        "other_pct": 0
+      },
+      "bar": {
+        "astm": "ASTM B150 C63000",
+        "composition": {
+          "Ni": 5.0,
+          "Mn": 1.0,
+          "Al": 10.0,
+          "Fe": 3.0
+        },
+        "other_pct": 0
+      },
+      "plate": {
+        "astm": "ASTM B171 C63000",
+        "composition": {
+          "Ni": 5.0,
+          "Mn": 1.0,
+          "Al": 10.0,
+          "Fe": 3.0
+        },
+        "other_pct": 0
+      }
+    },
+    "note": "잔부 = Cu"
+  }
+]

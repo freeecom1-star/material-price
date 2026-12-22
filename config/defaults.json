@@ -1,0 +1,5 @@
+{
+  "threshold_pct": 5.0,
+  "premium_pct": {"casting": 0, "bar": 0, "plate": 0},
+  "history_start": "auto"
+}
