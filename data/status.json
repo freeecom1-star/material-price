@@ -1,7 +1,7 @@
 {
- "last_run_at": "2026-12-22T21:50:25+09:00",
- "last_result": "ok",
- "message": "정상 (2021-11~2026-11, 원소 7개)",
+ "last_run_at": "2026-12-23T09:31:10+09:00",
+ "last_result": "fail",
+ "message": "DATA_GO_KR_KEY(공공데이터포털 인증키)가 없습니다",
  "latest_ym": "2026-11",
  "source_versions": {
   "customs": "관세청 품목별 국가별 수출입실적(GW) getNitemtradeList, 전 국가 합산",
