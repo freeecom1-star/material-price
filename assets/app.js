@@ -500,13 +500,13 @@
   }
 
   // ---------- 첫 화면 재질별 요약표 ----------
-  // 열(왼쪽 → 오른쪽): 3년 전, 재작년, 작년, 저저번달, 저번달, 이번 기준월, 전월 대비
+  // 열(왼쪽 → 오른쪽): 36·24·12·2·1개월 전, 기준월, 전월 대비. 열 이름은 실제 달(YYYY-MM)
   var SUMMARY_COLS = [[-36, "3년 전"], [-24, "재작년"], [-12, "작년"], [-2, "저저번달"], [-1, "저번달"], [0, "이번 기준월"]];
   function renderMatSummary() {
     var base = S.latest;
     $("matSummaryTitle").textContent = "재질별 추정 단가 요약 (" + unitLabel() + ", 기준월 " + base + ")";
     var head = "<tr><th>재질군</th><th>형상</th><th>ASTM</th>" + SUMMARY_COLS.map(function (c) {
-      return '<th class="r">' + c[1] + '<br><span class="muted">' + C.ymAdd(base, c[0]) + "</span></th>";
+      return '<th class="r">' + C.ymAdd(base, c[0]) + (c[0] === 0 ? '<br><span class="muted">기준월</span>' : "") + "</th>";
     }).join("") + '<th class="r">전월 대비</th></tr>';
     var body = S.D.materials.map(function (m) {
       var fs = FORMS.filter(function (f) { return m.forms[f]; });
@@ -524,7 +524,7 @@
       }).join("");
     }).join("");
     $("matSummary").innerHTML = '<div class="table-scroll"><table class="summary-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>" +
-      '<p class="note">추정 단가 = 원소재비 × (1 + 할증률), ' + esc(premiumText()) + ". 작년·재작년·3년 전은 기준월과 같은 달의 값입니다. '–'는 그 달 자료가 없어 계산하지 못한 칸입니다(마우스를 올리면 이유). 줄을 누르면 재질 단가 탭에서 계산 근거를 봅니다. " + esc(NOT_MARKET) + "</p>";
+      '<p class="note">추정 단가 = 원소재비 × (1 + 할증률), ' + esc(premiumText()) + ". 왼쪽 세 열은 기준월과 같은 달의 3·2·1년 전 값입니다. '–'는 그 달 자료가 없어 계산하지 못한 칸입니다(마우스를 올리면 이유). 줄을 누르면 재질 단가 탭에서 계산 근거를 봅니다. " + esc(NOT_MARKET) + "</p>";
     document.querySelectorAll("#matSummary tr.clickable").forEach(function (tr) {
       tr.onclick = function () {
         S.selMat = tr.dataset.mat; S.selForm = tr.dataset.form; S.selYm = S.latest;
