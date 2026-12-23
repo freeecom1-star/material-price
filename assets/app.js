@@ -505,12 +505,10 @@
   function renderMatSummary() {
     var base = S.latest;
     $("matSummaryTitle").textContent = "재질별 kg당 추정 단가 요약 (단위: " + unitLabel() + ", 기준월 " + base + ")";
-    var head = '<tr><th rowspan="2">재질군</th><th rowspan="2">형상</th><th rowspan="2">ASTM</th>' +
-      '<th colspan="' + SUMMARY_COLS.length + '" class="unit-head">kg당 추정 단가 (단위: ' + unitLabel() + ")</th>" +
-      '<th rowspan="2" class="r col-chg">전월 대비<br><span class="col-tag">(%)</span></th></tr><tr>' + SUMMARY_COLS.map(function (c) {
-      return c[0] === 0 ? '<th class="r col-base">' + C.ymAdd(base, 0) + '<br><span class="col-tag">기준월</span></th>'
+    var head = "<tr><th>재질군</th><th>형상</th><th>ASTM</th>" + SUMMARY_COLS.map(function (c) {
+      return c[0] === 0 ? '<th class="r col-base">' + C.ymAdd(base, 0) + '<br><span class="col-tag">' + unitLabel() + "</span></th>"
         : '<th class="r">' + C.ymAdd(base, c[0]) + "</th>";
-    }).join("") + "</tr>";
+    }).join("") + '<th class="r col-chg">전월 대비<br><span class="col-tag">(%)</span></th></tr>';
     var body = S.D.materials.map(function (m) {
       var fs = FORMS.filter(function (f) { return m.forms[f]; });
       return fs.map(function (f, i) {
