@@ -188,6 +188,8 @@ a { color: var(--accent); }
 .summary-table th.col-base { color: var(--accent); font-size: .95rem; }
 .summary-table th.col-chg, .summary-table td.col-chg { background: #fff8e6; font-weight: 800; font-size: 1.05rem; border-left: 2px solid #e6c34d; }
 .summary-table th.col-chg { color: #8a5a00; font-size: .95rem; }
+.summary-table th.unit-head { text-align: center; color: var(--text); border-bottom: 1px solid var(--line); }
+.summary-table th[rowspan] { vertical-align: bottom; }
 .summary-table .col-tag { font-size: .78rem; font-weight: 600; opacity: .85; }
 .summary-table tr.clickable:hover td.col-base, .summary-table tr.clickable:hover td.col-chg { filter: brightness(.96); }
 .summary-table tr.group-start td { border-top: 2px solid var(--line); }
