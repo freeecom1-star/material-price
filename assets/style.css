@@ -179,3 +179,12 @@ a { color: var(--accent); }
 /* 좁은 화면에서는 표를 옆으로 밀어서 본다 */
 .table-scroll table { min-width: 540px; }
 .table-scroll td:first-child { white-space: nowrap; }
+
+/* 첫 화면 재질별 요약표 */
+.summary-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 16px; }
+.box-title { margin: 0 0 10px; font-size: 1.05rem; }
+.summary-table th { white-space: nowrap; }
+.summary-table td.strong { font-weight: 700; }
+.summary-table tr.group-start td { border-top: 2px solid var(--line); }
+.summary-table td.group-cell { font-weight: 600; background: #fafbfc; white-space: nowrap; }
+.summary-table tr.clickable:hover td.group-cell { background: #fafbfc; }
