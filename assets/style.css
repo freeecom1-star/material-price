@@ -184,7 +184,12 @@ a { color: var(--accent); }
 .summary-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 16px; }
 .box-title { margin: 0 0 10px; font-size: 1.05rem; }
 .summary-table th { white-space: nowrap; }
-.summary-table td.strong { font-weight: 700; }
+.summary-table th.col-base, .summary-table td.col-base { background: var(--accent-soft); color: var(--text); font-weight: 800; font-size: 1.05rem; border-left: 2px solid var(--accent); }
+.summary-table th.col-base { color: var(--accent); font-size: .95rem; }
+.summary-table th.col-chg, .summary-table td.col-chg { background: #fff8e6; font-weight: 800; font-size: 1.05rem; border-left: 2px solid #e6c34d; }
+.summary-table th.col-chg { color: #8a5a00; font-size: .95rem; }
+.summary-table .col-tag { font-size: .78rem; font-weight: 600; opacity: .85; }
+.summary-table tr.clickable:hover td.col-base, .summary-table tr.clickable:hover td.col-chg { filter: brightness(.96); }
 .summary-table tr.group-start td { border-top: 2px solid var(--line); }
 .summary-table td.group-cell { font-weight: 600; background: #fafbfc; white-space: nowrap; }
 .summary-table tr.clickable:hover td.group-cell { background: #fafbfc; }

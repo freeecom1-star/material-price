@@ -506,21 +506,22 @@
     var base = S.latest;
     $("matSummaryTitle").textContent = "재질별 추정 단가 요약 (" + unitLabel() + ", 기준월 " + base + ")";
     var head = "<tr><th>재질군</th><th>형상</th><th>ASTM</th>" + SUMMARY_COLS.map(function (c) {
-      return '<th class="r">' + C.ymAdd(base, c[0]) + (c[0] === 0 ? '<br><span class="muted">기준월</span>' : "") + "</th>";
-    }).join("") + '<th class="r">전월 대비</th></tr>';
+      return c[0] === 0 ? '<th class="r col-base">' + C.ymAdd(base, 0) + '<br><span class="col-tag">기준월</span></th>'
+        : '<th class="r">' + C.ymAdd(base, c[0]) + "</th>";
+    }).join("") + '<th class="r col-chg">전월 대비<br><span class="col-tag">%</span></th></tr>';
     var body = S.D.materials.map(function (m) {
       var fs = FORMS.filter(function (f) { return m.forms[f]; });
       return fs.map(function (f, i) {
         var cells = SUMMARY_COLS.map(function (c) {
           var r = matCost(m, f, C.ymAdd(base, c[0]));
-          return '<td class="r num' + (c[0] === 0 ? " strong" : "") + '">' +
+          return '<td class="r num' + (c[0] === 0 ? " col-base" : "") + '">' +
             (r.ok ? fmtVal(r.estimate) : '<span class="muted" title="' + esc(cannotShort(r)) + '">–</span>') + "</td>";
         }).join("");
         var ch = matChange(m, f, base);
         return '<tr class="clickable' + (flagged(ch.mom) ? " flagged" : "") + (i === 0 ? " group-start" : "") + '" data-mat="' + m.id + '" data-form="' + f + '">' +
           (i === 0 ? '<td rowspan="' + fs.length + '" class="group-cell">' + esc(m.group_ko) + "</td>" : "") +
           '<td class="nw">' + FORM_KO[f] + "</td><td class=\"nw\">" + esc(m.forms[f].astm.replace(/^ASTM /, "")) + "</td>" + cells +
-          '<td class="r nw">' + chgSpan(ch.mom) + (flagged(ch.mom) ? "<br>" + badge(ch.mom) : "") + "</td></tr>";
+          '<td class="r nw col-chg">' + chgSpan(ch.mom) + (flagged(ch.mom) ? "<br>" + badge(ch.mom) : "") + "</td></tr>";
       }).join("");
     }).join("");
     $("matSummary").innerHTML = '<div class="table-scroll"><table class="summary-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>" +
