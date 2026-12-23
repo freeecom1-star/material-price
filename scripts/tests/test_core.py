@@ -118,6 +118,21 @@ class TestCustoms(unittest.TestCase):
         self.assertEqual(len(calls), 5)
         self.assertNotIn("SECRET", str(cm.exception))
 
+    def test_gateway_error_code(self):
+        xml = ("<OpenAPI_ServiceResponse><cmmMsgHeader><errMsg>SERVICE ERROR</errMsg>"
+               "<returnAuthMsg>BLACKLIST_IP_ACCESS_ERROR</returnAuthMsg><returnReasonCode>29</returnReasonCode>"
+               "</cmmMsgHeader></OpenAPI_ServiceResponse>")
+        with self.assertRaises(customs_api.CustomsError) as cm:
+            customs_api.parse_items(xml)
+        self.assertIn("29", str(cm.exception))
+        self.assertIn("BLACKLIST_IP_ACCESS_ERROR", str(cm.exception))
+
+    def test_network_failure_is_connection_error(self):
+        def opener(url, timeout):
+            raise TimeoutError("timed out")
+        with self.assertRaises(customs_api.CustomsConnectionError):
+            customs_api.fetch_chunk("K", "750210", "2026-01", "2026-02", opener=opener, sleep=lambda s: None)
+
     def test_splits_into_12_month_calls(self):
         seen = []
 
@@ -298,6 +313,19 @@ class TestUpdaterFailureKeepsData(unittest.TestCase):
         self.assertEqual(st2["last_success_at"], st["last_success_at"])
         self.assertNotIn("TESTKEY", st2["message"])
         self.assertEqual((self.data / "element_prices.json").read_text(encoding="utf-8"), before)
+
+    def test_connection_failure_stops_early(self):
+        calls = []
+
+        def unreachable(key, hs, s, e):
+            calls.append(hs)
+            raise customs_api.CustomsConnectionError("timed out")
+        code = run_update("2026-11", "2026-11", data_dir=self.data, customs_fetch=unreachable,
+                          fx_fetch=lambda k, s, e: {}, log=lambda m: None)
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 1)
+        st = json.loads((self.data / "status.json").read_text(encoding="utf-8"))
+        self.assertIn("연결되지 않음", st["message"])
 
     def test_missing_key(self):
         os.environ["DATA_GO_KR_KEY"] = ""

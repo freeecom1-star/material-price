@@ -14,7 +14,7 @@ on:
         default: collect
   push:
     branches: [main]
-    paths: ["config/**"]   # 설정 파일을 고치면 바로 검사·반영
+    paths: ["config/**", "scripts/**", ".github/workflows/**"]   # 설정·프로그램을 고치면 바로 검사·실행
 
 permissions:
   contents: write
@@ -39,7 +39,17 @@ jobs:
           python -m pip install --quiet pytest
           python -m pytest scripts/tests -q
 
+      - name: 접속 확인 (관세청·ECOS 서버에 닿는지, 인증키 없이 호출)
+        continue-on-error: true
+        run: |
+          for u in "https://apis.data.go.kr/1220000/nitemtrade/getNitemtradeList" "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/1/731Y004/M/202610/202610/0000001/0000100"; do
+            echo "== $u"
+            curl -sS -m 20 -o resp.txt -w "HTTP %{http_code}, %{time_total}초\n" "$u" || echo "연결 실패"
+            head -c 300 resp.txt 2>/dev/null; echo
+          done
+
       - name: 자료 받기
+        timeout-minutes: 12
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           ECOS_KEY: ${{ secrets.ECOS_KEY }}

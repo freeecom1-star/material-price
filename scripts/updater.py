@@ -65,12 +65,20 @@ def run_update(start_ym, end_ym, element_ids=None, data_dir=None, config_dir=Non
     fx_rows = load_json(data_dir / "fx_monthly.json", []) or []
 
     results = {}
-    for el in elements:
+    for i, el in enumerate(elements):
         try:
             log(f"관세청 {el['id']}({el['hs_code']}) {start_ym}~{end_ym} 받는 중")
             results[el["id"]] = customs_fetch(customs_key, el["hs_code"], start_ym, end_ym)
+        except customs_api.CustomsConnectionError as e:
+            # 서버에 닿지 않으면 나머지 원소도 같으므로 오래 기다리지 않고 멈춘다
+            rest = [x["id"] for x in elements[i + 1:]]
+            failures.append(f"관세청 서버에 연결되지 않음({redact(e, customs_key)})" +
+                            (f"; {', '.join(rest)}는 시도하지 않음" if rest else ""))
+            log(failures[-1])
+            break
         except Exception as e:
             failures.append(f"{el['id']} 수집 실패({redact(e, customs_key)})")
+            log(failures[-1])
 
     published = max((ym for t in results.values() for ym in t), default=None)
     for el in elements:

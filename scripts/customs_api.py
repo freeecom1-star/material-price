@@ -5,6 +5,7 @@
 - 한 번에 최대 12개월까지 부른다. 응답이 없으면 5초 간격으로 최대 5번 다시 시도한다.
 """
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -20,6 +21,10 @@ class CustomsError(Exception):
     pass
 
 
+class CustomsConnectionError(CustomsError):
+    """서버에 닿지 못함(시간 초과, 연결 거부 등). 다른 원소도 같을 가능성이 높다."""
+
+
 def parse_items(xml_text):
     """응답 XML → {ym: (수입중량 kg, 수입금액 USD)}"""
     try:
@@ -28,8 +33,10 @@ def parse_items(xml_text):
         raise CustomsError(f"응답을 읽을 수 없습니다(XML 아님): {xml_text[:200]}") from e
     code = (root.findtext("header/resultCode") or "").strip()
     if code != "00":
+        # 공공데이터포털 게이트웨이 오류는 <cmmMsgHeader><returnReasonCode> 형식으로 온다 (예: 29 IP 차단, 30 키 미등록)
+        reason = (root.findtext(".//returnReasonCode") or "").strip()
         msg = (root.findtext("header/resultMsg") or root.findtext(".//returnAuthMsg") or "").strip()
-        raise CustomsError(f"관세청 API 오류 {code or '?'}: {msg or xml_text[:200]}")
+        raise CustomsError(f"관세청 API 오류 {code or reason or '?'}: {msg or xml_text[:200]}")
     totals = {}
     for item in root.iter("item"):
         year = (item.findtext("year") or "").strip()
@@ -44,11 +51,17 @@ def parse_items(xml_text):
 
 
 def _get(url, timeout):
-    with urllib.request.urlopen(url, timeout=timeout) as r:
-        return r.read().decode("utf-8")
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:  # 서버가 답은 했지만 오류 상태 코드
+        body = e.read().decode("utf-8", "replace")[:300]
+        if "<" in body:
+            return body  # 오류 XML이면 parse_items가 오류 코드를 읽는다
+        raise RuntimeError(f"HTTP {e.code}: {body}") from None
 
 
-def fetch_chunk(key, hs_code, start_ym, end_ym, opener=_get, sleep=time.sleep, timeout=60):
+def fetch_chunk(key, hs_code, start_ym, end_ym, opener=_get, sleep=time.sleep, timeout=20):
     params = {"serviceKey": key, "strtYymm": start_ym.replace("-", ""),
               "endYymm": end_ym.replace("-", ""), "hsSgn": hs_code}
     url = URL + "?" + urllib.parse.urlencode(params)
@@ -65,8 +78,9 @@ def fetch_chunk(key, hs_code, start_ym, end_ym, opener=_get, sleep=time.sleep, t
             last_err = e
         if attempt < MAX_TRIES:
             sleep(WAIT_SEC)
-    raise CustomsError(f"{hs_code} {start_ym}~{end_ym}: {MAX_TRIES}번 시도했지만 실패 "
-                       f"({type(last_err).__name__}: {redact(last_err, key)})")
+    cls = CustomsError if isinstance(last_err, CustomsError) else CustomsConnectionError
+    raise cls(f"{hs_code} {start_ym}~{end_ym}: {MAX_TRIES}번 시도했지만 실패 "
+              f"({type(last_err).__name__}: {redact(last_err, key)})")
 
 
 def fetch_months(key, hs_code, start_ym, end_ym, **kw):
