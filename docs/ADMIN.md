@@ -150,6 +150,37 @@ python scripts\backfill.py
 - **설정 파일 검사:** `python scripts\validate_config.py`
 - **테스트:** `python -m unittest discover -s scripts\tests` (pytest가 설치돼 있으면 `python -m pytest scripts\tests`)
 
+## 7. 회사에서 보기 (매달 메일로 오는 오프라인 파일)
+
+회사 보안 때문에 웹 주소(github.io)가 열리지 않으므로, 인터넷 없이 열리는 파일을 메일로 받습니다.
+
+**어떻게 돌아가나**
+- 매일 9시 자동 실행 때, **새 기준월 자료가 들어온 날에만** `material-price_YYYY-MM.zip`을 메일로 보냅니다(한 달에 한 번쯤).
+- zip 안의 `.html` 파일 하나에 화면, 자료, 그래프·엑셀 프로그램이 모두 들어 있습니다. 압축을 풀고 더블클릭하면 인터넷 없이 열립니다.
+- 수집이 실패하면 **실패 알림 메일**이 옵니다. 같은 실패가 며칠 이어져도 한 번만 오고, 다시 성공한 뒤 또 실패하면 다시 옵니다.
+- 보낸 기록은 `data/mail_state.json`에 남습니다. 처음 켠 날은 지금 기준월을 보낸 것으로 치므로, 첫 파일은 아래 '시험 발송'으로 받습니다.
+
+**처음 한 번 할 일 (직접 하셔야 합니다)**
+1. 메일을 **보낼** Gmail 계정을 정합니다. 개인 Gmail이어도 됩니다.
+2. 그 계정에서 **2단계 인증**을 켭니다: Google 계정 → 보안 → 2단계 인증.
+3. **앱 비밀번호**를 만듭니다: Google 계정 → 보안 → 2단계 인증 → 맨 아래 '앱 비밀번호' (또는 검색창에 '앱 비밀번호'). 이름은 `material-price`처럼 아무거나 넣으면 16자리 비밀번호가 나옵니다. 이 비밀번호는 채팅이나 파일에 적지 말고 바로 다음 단계에 넣습니다.
+4. GitHub 저장소 → Settings → Secrets and variables → Actions → New repository secret 으로 세 개를 넣습니다.
+
+| 이름 | 넣을 값 |
+|---|---|
+| `MAIL_USER` | 보내는 Gmail 주소 |
+| `MAIL_APP_PASSWORD` | 3번의 16자리 앱 비밀번호 (띄어쓰기 없이) |
+| `MAIL_TO` | 받을 주소 (회사 메일) |
+
+5. **시험 발송:** Actions → 자료 갱신 → Run workflow → mode에서 `mail-test` → Run workflow. 몇 분 안에 '[원자재 단가] 기준월 … 시험 발송' 메일이 와야 합니다.
+
+**메일이 안 올 때**
+- 회사 메일의 스팸함을 봅니다. 회사 메일이 zip 첨부를 막으면 받는 주소(`MAIL_TO`)를 개인 메일로 바꾸고, 거기서 회사로 옮깁니다.
+- Actions 실행 기록의 '메일 보내기' 단계를 엽니다. '메일 설정이 없어'면 Secrets 이름을 확인하고, 'login'·'Authentication' 오류면 앱 비밀번호를 다시 만듭니다.
+- 세 Secrets가 없으면 메일 단계는 아무것도 하지 않고 넘어갑니다(자료 수집은 그대로 됩니다).
+
+**내 컴퓨터에서 오프라인 파일 만들기:** `python scripts\build_offline.py` → `dist\` 폴더에 생깁니다.
+
 ## 파일 안내
 
 | 파일 | 무엇 | 사람이 고침? |
@@ -160,4 +191,7 @@ python scripts\backfill.py
 | `data/*.json`, `data/bundle.js` | 수집 결과 (자동 생성) | 아니오 |
 | `scripts/` | 수집 프로그램과 테스트 | 아니오 |
 | `.github/workflows/update.yml` | 매일 자동 실행 설정 | 아니오 |
+| `vendor/` | 오프라인 파일에 넣는 그래프(Chart.js 4.6.3)·엑셀(SheetJS 0.20.3) 프로그램 | 아니오 |
+| `data/mail_state.json` | 메일 보낸 기록 (자동 생성) | 아니오 |
+| `dist/` | 만든 오프라인 파일 (저장소에 안 올림) | 아니오 |
 | `docs/PRD.md` | 기획서 | – |

@@ -1,5 +1,6 @@
 # 매일 한국 시간 09:00에 관세청·ECOS 자료를 받아 data/ 파일을 갱신하고 저장소에 올린다.
 # 인증키는 저장소 Settings > Secrets and variables > Actions 에 넣는다 (DATA_GO_KR_KEY, ECOS_KEY).
+# 메일(선택): MAIL_USER, MAIL_APP_PASSWORD, MAIL_TO. 없으면 메일 단계는 아무것도 하지 않는다.
 name: 자료 갱신
 
 on:
@@ -8,9 +9,9 @@ on:
   workflow_dispatch:       # Actions 탭에서 손으로 실행
     inputs:
       mode:
-        description: "collect = 최근 3개월 갱신, backfill = 5년치 다시 채우기"
+        description: "collect = 최근 3개월 갱신, backfill = 5년치 다시 채우기, mail-test = 갱신 후 메일 시험 발송"
         type: choice
-        options: [collect, backfill]
+        options: [collect, backfill, mail-test]
         default: collect
   push:
     branches: [main]
@@ -49,6 +50,7 @@ jobs:
           done
 
       - name: 자료 받기
+        id: collect
         timeout-minutes: 12
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
@@ -58,6 +60,20 @@ jobs:
             python scripts/backfill.py
           else
             python scripts/collect.py
+          fi
+
+      - name: 메일 보내기 (새 기준월이면 오프라인 파일, 실패면 알림)
+        if: always()
+        timeout-minutes: 5
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          if [ "${{ github.event.inputs.mode }}" = "mail-test" ]; then
+            python scripts/notify.py --test --collect-outcome "${{ steps.collect.outcome }}"
+          else
+            python scripts/notify.py --collect-outcome "${{ steps.collect.outcome }}"
           fi
 
       - name: 바뀐 자료 올리기

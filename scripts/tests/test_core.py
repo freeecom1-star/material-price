@@ -340,6 +340,158 @@ class TestUpdaterFailureKeepsData(unittest.TestCase):
         self.assertIn("DATA_GO_KR_KEY", json.loads((self.data / "status.json").read_text(encoding="utf-8"))["message"])
 
 
+class TestOfflineBuild(unittest.TestCase):
+    """오프라인 파일: 외부 파일 없이 한 파일에 모두 들어가는지 (그래프·엑셀 프로그램은 가짜 파일로 시험)"""
+
+    def setUp(self):
+        import build_offline
+        self.b = build_offline
+        self.tmp = Path(tempfile.mkdtemp())
+        self.vendor = self.tmp / "vendor"
+        self.vendor.mkdir()
+        (self.vendor / "chart.umd.min.js").write_text("window.Chart=function(){};/*</script>*/", encoding="utf-8")
+        (self.vendor / "xlsx.full.min.js").write_text("window.XLSX={};", encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_single_file_without_external_scripts(self):
+        html, bundle = self.b.build_html(vendor_dir=self.vendor)
+        self.assertNotRegex(html, r'<(script|link)\b[^>]*\b(src|href)=')
+        self.assertIn("window.MP_BUNDLE = ", html)
+        self.assertIn("window.Chart=function", html)
+        self.assertNotIn("/*</script>*/", html)  # 글 속 </script>가 태그를 끊지 않게 바뀜
+        self.assertIn("function renderMatSummary", html)
+        self.assertEqual(len(bundle["prices"]), len(json.loads((ROOT / "data" / "element_prices.json").read_text(encoding="utf-8"))))
+
+    def test_zip_contains_html(self):
+        import zipfile
+        zp, ym = self.b.build(out_dir=self.tmp / "dist", vendor_dir=self.vendor)
+        self.assertTrue(zp.name.endswith(f"_{ym}.zip"))
+        with zipfile.ZipFile(zp) as z:
+            self.assertEqual(z.namelist(), [f"material-price_{ym}.html"])
+
+    def test_missing_vendor_file_is_clear_error(self):
+        (self.vendor / "xlsx.full.min.js").unlink()
+        with self.assertRaises(self.b.BuildError):
+            self.b.build_html(vendor_dir=self.vendor)
+
+    def test_real_vendor_files_present(self):
+        for name in self.b.VENDOR_FILES.values():
+            self.assertTrue((self.b.VENDOR_DIR / name).stat().st_size > 50000, name)
+
+
+class TestMail(unittest.TestCase):
+    def setUp(self):
+        import notify
+        self.n = notify
+        self.tmp = Path(tempfile.mkdtemp())
+        self.saved = {k: os.environ.get(k) for k in ("MAIL_USER", "MAIL_APP_PASSWORD", "MAIL_TO", "MAIL_SERVER", "MAIL_PORT")}
+        os.environ.update(MAIL_USER="bot@example.invalid", MAIL_APP_PASSWORD="pw-secret-123", MAIL_TO="me@example.invalid")
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def status(self, result="ok", ym="2026-11"):
+        st = {"last_result": result, "latest_ym": ym, "message": "정상" if result == "ok" else "관세청 서버에 연결되지 않음",
+              "last_run_at": "2026-12-24T09:00:00+09:00", "last_success_at": "2026-12-23T09:00:00+09:00"}
+        (self.tmp / "status.json").write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+
+    def state(self):
+        p = self.tmp / "mail_state.json"
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+    def fake_smtp(self, sent, fail=False):
+        class S:
+            def __init__(s, host, port, timeout=None):
+                pass
+            def __enter__(s):
+                return s
+            def __exit__(s, *a):
+                return False
+            def login(s, u, p):
+                if fail:
+                    raise OSError(f"login failed for {u} with {p}")
+            def send_message(s, m):
+                sent.append(m)
+        return S
+
+    def fake_build(self):
+        zp = self.tmp / "material-price_x.zip"
+        zp.write_bytes(b"PK")
+        return zp, "x"
+
+    def run_n(self, sent, **kw):
+        logs = []
+        code = self.n.run(data_dir=self.tmp, smtp_cls=self.fake_smtp(sent, kw.pop("fail", False)),
+                          build=self.fake_build, log=logs.append, **kw)
+        return code, logs
+
+    def test_decide_rules(self):
+        d = self.n.decide
+        self.assertEqual(d({"last_result": "ok", "latest_ym": "2026-11"}, {})[0], None)  # 처음: 기록만
+        self.assertEqual(d({"last_result": "ok", "latest_ym": "2026-11"}, {"last_sent_ym": "2026-11"})[0], None)
+        kind, st = d({"last_result": "ok", "latest_ym": "2026-12"}, {"last_sent_ym": "2026-11"})
+        self.assertEqual((kind, st["last_sent_ym"]), ("new_month", "2026-12"))
+        kind, st = d({"last_result": "fail"}, {"last_sent_ym": "2026-11"})
+        self.assertEqual(kind, "fail")
+        self.assertEqual(d({"last_result": "fail"}, st)[0], None)  # 같은 실패는 한 번만
+        self.assertFalse(d({"last_result": "ok", "latest_ym": "2026-11"}, st)[1]["fail_notified"])
+
+    def test_new_month_sends_zip_once(self):
+        (self.tmp / "mail_state.json").write_text('{"last_sent_ym": "2026-10"}', encoding="utf-8")
+        self.status("ok", "2026-11")
+        sent = []
+        self.assertEqual(self.run_n(sent)[0], 0)
+        self.assertEqual(len(sent), 1)
+        self.assertIn("기준월 2026-11", sent[0]["Subject"])
+        self.assertEqual([a.get_filename() for a in sent[0].iter_attachments()], ["material-price_x.zip"])
+        self.assertEqual(self.state()["last_sent_ym"], "2026-11")
+        self.run_n(sent)
+        self.assertEqual(len(sent), 1)
+
+    def test_fail_mail_has_reason_and_no_attachment(self):
+        self.status("fail")
+        sent = []
+        self.run_n(sent)
+        self.assertEqual(len(sent), 1)
+        self.assertIn("수집 실패", sent[0]["Subject"])
+        self.assertIn("연결되지 않음", sent[0].get_content())
+        self.assertEqual(list(sent[0].iter_attachments()), [])
+
+    def test_collect_step_timeout_counts_as_fail(self):
+        self.status("ok")
+        sent = []
+        self.run_n(sent, collect_outcome="failure")
+        self.assertIn("수집 실패", sent[0]["Subject"])
+
+    def test_no_settings_sends_nothing(self):
+        os.environ.pop("MAIL_TO")
+        self.status("fail")
+        sent = []
+        self.assertEqual(self.run_n(sent)[0], 0)
+        self.assertEqual(sent, [])
+
+    def test_send_error_hides_password_and_keeps_state(self):
+        (self.tmp / "mail_state.json").write_text('{"last_sent_ym": "2026-10"}', encoding="utf-8")
+        self.status("ok", "2026-11")
+        code, logs = self.run_n([], fail=True)
+        self.assertEqual(code, 1)
+        self.assertNotIn("pw-secret-123", " ".join(logs))
+        self.assertEqual(self.state()["last_sent_ym"], "2026-10")  # 다음 실행에서 다시 보냄
+
+    def test_test_mode_always_sends(self):
+        self.status("ok")
+        sent = []
+        self.run_n(sent, test=True)
+        self.assertIn("시험 발송", sent[0]["Subject"])
+
+
 class TestNoSecretsInRepoFiles(unittest.TestCase):
     def test_key_not_in_files(self):
         import common
