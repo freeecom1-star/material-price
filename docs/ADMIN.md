@@ -172,7 +172,7 @@ python scripts\backfill.py
 | `MAIL_APP_PASSWORD` | 3번의 16자리 앱 비밀번호 (띄어쓰기 없이) |
 | `MAIL_TO` | 받을 주소 (회사 메일) |
 
-5. **시험 발송:** Actions → 자료 갱신 → Run workflow → mode에서 `mail-test` → Run workflow. 몇 분 안에 '[원자재 단가] 기준월 … 시험 발송' 메일이 와야 합니다.
+5. **시험 발송:** Actions → 왼쪽 목록의 **시험 메일 보내기** → Run workflow → 펼쳐진 창의 초록색 Run workflow (고를 것 없음). 1~2분 안에 '[원자재 단가] 기준월 … 시험 발송' 메일이 와야 합니다.
 
 **메일이 안 올 때**
 - 회사 메일의 스팸함을 봅니다. 회사 메일이 zip 첨부를 막으면 받는 주소(`MAIL_TO`)를 개인 메일로 바꾸고, 거기서 회사로 옮깁니다.
@@ -196,6 +196,7 @@ python scripts\backfill.py
 | `data/*.json`, `data/bundle.js` | 수집 결과 (자동 생성) | 아니오 |
 | `scripts/` | 수집 프로그램과 테스트 | 아니오 |
 | `.github/workflows/update.yml` | 매일 자동 실행 설정 | 아니오 |
+| `.github/workflows/mail-test.yml` | 시험 메일 보내기 | 아니오 |
 | `vendor/` | 오프라인 파일에 넣는 그래프(Chart.js 4.6.3)·엑셀(SheetJS 0.20.3) 프로그램 | 아니오 |
 | `data/mail_state.json` | 메일 보낸 기록 (자동 생성) | 아니오 |
 | `mail_archive/` | 메일로 보낸 zip 보관 (자동 생성) | 아니오 |

@@ -1,0 +1,52 @@
+# 지금 있는 자료로 오프라인 파일을 만들어 시험 메일을 바로 보낸다. 관세청·ECOS에는 접속하지 않는다.
+# Actions 탭 > 시험 메일 보내기 > Run workflow (고를 것 없음)
+name: 시험 메일 보내기
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main   # 기다리는 동안 올라온 최신 자료까지 받는다
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: 메일 설정 확인
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          for n in MAIL_USER MAIL_APP_PASSWORD MAIL_TO; do
+            if [ -z "${!n}" ]; then echo "::error::Secrets에 $n 이(가) 없습니다"; exit 1; fi
+          done
+
+      - name: 시험 메일 보내기
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python scripts/notify.py --test
+
+      - name: 보낸 파일 보관
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ mail_archive/
+          git commit -m "시험 메일 보관 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git pull --rebase origin main
+          git push origin HEAD:main

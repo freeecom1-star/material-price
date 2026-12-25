@@ -10,9 +10,9 @@ on:
   workflow_dispatch:       # Actions 탭에서 손으로 실행
     inputs:
       mode:
-        description: "collect = 최근 3개월 갱신, backfill = 5년치 다시 채우기, mail-test = 자료는 받지 않고 지금 파일로 시험 메일 발송"
+        description: "collect = 최근 3개월 갱신, backfill = 5년치 다시 채우기"
         type: choice
-        options: [collect, backfill, mail-test]
+        options: [collect, backfill]
         default: collect
   push:
     branches: [main]
@@ -57,7 +57,7 @@ jobs:
           python -m pytest scripts/tests -q
 
       - name: 접속 확인 (관세청·ECOS 서버에 닿는지, 인증키 없이 호출)
-        if: steps.gate.outputs.skip != 'true' && github.event.inputs.mode != 'mail-test'
+        if: steps.gate.outputs.skip != 'true'
         continue-on-error: true
         run: |
           for u in "https://apis.data.go.kr/1220000/nitemtrade/getNitemtradeList" "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/1/731Y004/M/202610/202610/0000001/0000100"; do
@@ -68,7 +68,7 @@ jobs:
 
       - name: 자료 받기
         id: collect
-        if: steps.gate.outputs.skip != 'true' && github.event.inputs.mode != 'mail-test'
+        if: steps.gate.outputs.skip != 'true'
         timeout-minutes: 12
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
@@ -87,12 +87,7 @@ jobs:
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
-        run: |
-          if [ "${{ github.event.inputs.mode }}" = "mail-test" ]; then
-            python scripts/notify.py --test --collect-outcome "${{ steps.collect.outcome }}"
-          else
-            python scripts/notify.py --collect-outcome "${{ steps.collect.outcome }}"
-          fi
+        run: python scripts/notify.py --collect-outcome "${{ steps.collect.outcome }}"
 
       - name: 바뀐 자료 올리기
         if: always()
@@ -109,7 +104,7 @@ jobs:
           fi
 
       - name: 수집 결과 확인 (실패면 이 작업을 빨간색으로 표시)
-        if: steps.gate.outputs.skip != 'true' && github.event.inputs.mode != 'mail-test'
+        if: steps.gate.outputs.skip != 'true'
         run: |
           python - <<'EOF'
           import json, sys
