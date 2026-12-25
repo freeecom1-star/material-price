@@ -1,12 +1,12 @@
 {
- "last_run_at": "2026-12-25T12:54:03+09:00",
- "last_result": "fail",
- "message": "환율 수집 실패(ECOS 2026-09~2026-11: 5번 시도했지만 실패 (URLError: <urlopen error timed out>))",
+ "last_run_at": "2026-12-25T12:58:25+09:00",
+ "last_result": "ok",
+ "message": "정상 (2026-09~2026-11, 원소 7개)",
  "latest_ym": "2026-11",
  "source_versions": {
   "customs": "관세청 품목별 국가별 수출입실적(GW) getNitemtradeList, 전 국가 합산",
   "fx": "한국은행 ECOS 731Y004/M/0000001/0000100 (원/미국달러 매매기준율 월평균)",
   "ecos_key": "own"
  },
- "last_success_at": "2026-12-24T17:49:32+09:00"
+ "last_success_at": "2026-12-25T12:58:25+09:00"
 }
