@@ -16,7 +16,7 @@ import argparse
 import os
 import smtplib
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -26,14 +26,29 @@ import build_offline  # noqa: E402
 
 SITE = "https://freeecom1-star.github.io/material-price/"
 SUBJECT = "[원자재 단가]"
+# 관세청 서버가 잠깐씩 응답하지 않는 일이 잦아 하루 네 번 시도한다.
+# 마지막 성공 후 이 시간이 지나도록 계속 실패할 때만 알린다 (한 번 실패할 때마다 메일이 오지 않게).
+FAIL_AFTER = timedelta(hours=30)
 
 
-def decide(status, state):
+def stale(status, now):
+    """마지막 성공이 없거나 FAIL_AFTER보다 오래됐는지"""
+    try:
+        return now - datetime.fromisoformat(status["last_success_at"]) >= FAIL_AFTER
+    except (KeyError, TypeError, ValueError):
+        return True
+
+
+def decide(status, state, now=None):
     """보낼 메일 종류를 정한다: "new_month", "fail" 또는 None. 두 번째 값은 바뀐 기록."""
     state = dict(state or {})
     result = status.get("last_result")
     ym = status.get("latest_ym")
     if result == "fail":
+        if ym and not state.get("last_sent_ym"):
+            state["last_sent_ym"] = ym  # 실패가 이어지다 새 기준월이 와도 놓치지 않게 기준을 남긴다
+        if not stale(status, now or datetime.now(KST)):
+            return None, state
         if state.get("fail_notified"):
             return None, state  # 같은 실패가 이어지는 동안은 한 번만 알린다
         state["fail_notified"] = True
@@ -65,7 +80,7 @@ def build_message(kind, status, sender, to, attachment=None):
             f"마지막 성공: {(status.get('last_success_at') or '없음')[:16].replace('T', ' ')}",
             f"지금 가진 자료의 기준월: {ym}",
             "",
-            "내일 오전 9시에 자동으로 다시 시도합니다. 며칠 계속되면 docs/ADMIN.md의 '실패했을 때'를 보세요.",
+            "하루 네 번(9시·12시·16시·20시) 자동으로 다시 시도합니다. 며칠 계속되면 docs/ADMIN.md의 '실패했을 때'를 보세요.",
             "같은 실패가 이어지는 동안에는 이 메일을 다시 보내지 않습니다.",
         ]
     else:
@@ -104,14 +119,14 @@ def send(msg, s, smtp_cls=smtplib.SMTP_SSL):
         smtp.send_message(msg)
 
 
-def run(test=False, collect_outcome="success", data_dir=None, smtp_cls=smtplib.SMTP_SSL, build=build_offline.build, log=print):
+def run(test=False, collect_outcome="success", now=None, data_dir=None, smtp_cls=smtplib.SMTP_SSL, build=build_offline.build, log=print):
     data_dir = Path(data_dir or DATA_DIR)
     s = mail_settings()
     if not s:
         log("메일 설정(MAIL_USER, MAIL_APP_PASSWORD, MAIL_TO)이 없어 메일을 보내지 않습니다.")
         return 0
     status = load_json(data_dir / "status.json", {})
-    if collect_outcome not in ("", "success", "skipped") and status.get("last_result") != "fail":
+    if not test and collect_outcome not in ("", "success", "skipped") and status.get("last_result") != "fail":
         # 시간 초과 등으로 수집 프로그램이 기록을 남기지 못하고 멈춘 경우
         status = dict(status, last_result="fail",
                       message=f"수집 프로그램이 끝까지 실행되지 못했습니다({collect_outcome}). GitHub Actions 실행 기록을 보세요.")
@@ -120,7 +135,7 @@ def run(test=False, collect_outcome="success", data_dir=None, smtp_cls=smtplib.S
     if test:
         kind, new_state = "test", state
     else:
-        kind, new_state = decide(status, state)
+        kind, new_state = decide(status, state, now)
     if kind is None:
         if new_state != state:
             save_json(state_path, new_state)

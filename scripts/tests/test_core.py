@@ -428,6 +428,8 @@ class TestMail(unittest.TestCase):
 
     def run_n(self, sent, **kw):
         logs = []
+        from datetime import datetime
+        kw.setdefault("now", datetime.fromisoformat("2026-12-25T09:00:00+09:00"))
         code = self.n.run(data_dir=self.tmp, smtp_cls=self.fake_smtp(sent, kw.pop("fail", False)),
                           build=self.fake_build, log=logs.append, **kw)
         return code, logs
@@ -438,6 +440,12 @@ class TestMail(unittest.TestCase):
         self.assertEqual(d({"last_result": "ok", "latest_ym": "2026-11"}, {"last_sent_ym": "2026-11"})[0], None)
         kind, st = d({"last_result": "ok", "latest_ym": "2026-12"}, {"last_sent_ym": "2026-11"})
         self.assertEqual((kind, st["last_sent_ym"]), ("new_month", "2026-12"))
+        # 실패는 마지막 성공 후 30시간이 지나야 알린다. 기준월 기록은 그 전에도 남긴다
+        from datetime import datetime
+        f = {"last_result": "fail", "latest_ym": "2026-11", "last_success_at": "2026-12-23T09:00:00+09:00"}
+        early = d(f, {}, now=datetime.fromisoformat("2026-12-24T12:00:00+09:00"))
+        self.assertEqual((early[0], early[1]["last_sent_ym"], early[1].get("fail_notified")), (None, "2026-11", None))
+        self.assertEqual(d(f, early[1], now=datetime.fromisoformat("2026-12-24T16:00:00+09:00"))[0], "fail")
         kind, st = d({"last_result": "fail"}, {"last_sent_ym": "2026-11"})
         self.assertEqual(kind, "fail")
         self.assertEqual(d({"last_result": "fail"}, st)[0], None)  # 같은 실패는 한 번만
@@ -486,10 +494,11 @@ class TestMail(unittest.TestCase):
         self.assertEqual(self.state()["last_sent_ym"], "2026-10")  # 다음 실행에서 다시 보냄
 
     def test_test_mode_always_sends(self):
-        self.status("ok")
+        self.status("fail")  # 수집이 실패한 상태여도 시험 메일에는 zip이 붙는다
         sent = []
         self.run_n(sent, test=True)
         self.assertIn("시험 발송", sent[0]["Subject"])
+        self.assertEqual(len(list(sent[0].iter_attachments())), 1)
 
 
 class TestNoSecretsInRepoFiles(unittest.TestCase):

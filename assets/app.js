@@ -441,7 +441,7 @@
       "<h3>자료 출처</h3><p>" + esc(SOURCE_NOTE) + "</p><ul>" +
       '<li><a href="https://www.data.go.kr/data/15100475/openapi.do" target="_blank" rel="noopener">관세청_품목별 국가별 수출입실적(GW) — 공공데이터포털</a></li>' +
       '<li><a href="https://ecos.bok.or.kr/" target="_blank" rel="noopener">한국은행 경제통계시스템(ECOS)</a> — 주요국 통화의 대원화환율, 원/미국달러 매매기준율 월평균</li></ul>' +
-      "<h3>갱신 시점</h3><p>매일 오전 9시(한국 시간)에 자동으로 확인합니다. 관세청은 매달 15일경 지난달 자료를 올리므로 새 기준월은 한 달에 한 번 생기고, 최근 3개월 값은 정정분이 있으면 다시 받아 고칩니다.</p>" +
+      "<h3>갱신 시점</h3><p>매일 오전 9시(한국 시간)부터 자동으로 확인하고, 실패하면 그날 몇 차례 더 시도합니다. 관세청은 매달 15일경 지난달 자료를 올리므로 새 기준월은 한 달에 한 번 생기고, 최근 3개월 값은 정정분이 있으면 다시 받아 고칩니다.</p>" +
       "<p>지금 기준월: " + esc(S.latest || "–") + " · 마지막 확인: " + esc(fmtDateTime(st.last_success_at)) + " · 마지막 실행 결과: " + (st.last_result === "ok" ? "정상" : st.last_result === "fail" ? "실패" : "–") + "</p>";
     $("footer").innerHTML = "<p>" + esc(SOURCE_NOTE) + "</p><p>" + esc(NATURE_NOTE) + "</p><p><strong>" + esc(NOT_MARKET) + "</strong></p>";
   }
