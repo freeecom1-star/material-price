@@ -1,12 +1,12 @@
 {
- "last_run_at": "2026-12-25T13:06:27+09:00",
- "last_result": "fail",
- "message": "관세청 서버에 연결되지 않음(750210 2026-09~2026-11: 5번 시도했지만 실패 (URLError: <urlopen error timed out>)); Cr, Mo, Mn, Fe, Cu, Al는 시도하지 않음",
+ "last_run_at": "2026-12-25T13:10:17+09:00",
+ "last_result": "ok",
+ "message": "정상 (2026-09~2026-11, 원소 7개)",
  "latest_ym": "2026-11",
  "source_versions": {
   "customs": "관세청 품목별 국가별 수출입실적(GW) getNitemtradeList, 전 국가 합산",
   "fx": "한국은행 ECOS 731Y004/M/0000001/0000100 (원/미국달러 매매기준율 월평균)",
   "ecos_key": "own"
  },
- "last_success_at": "2026-12-25T13:02:09+09:00"
+ "last_success_at": "2026-12-25T13:10:17+09:00"
 }
