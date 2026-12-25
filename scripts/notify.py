@@ -21,7 +21,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DATA_DIR, KST, load_json, redact, save_json  # noqa: E402
+from common import DATA_DIR, KST, ROOT, load_json, redact, save_json  # noqa: E402
 import build_offline  # noqa: E402
 
 SITE = "https://freeecom1-star.github.io/material-price/"
@@ -104,6 +104,17 @@ def build_message(kind, status, sender, to, attachment=None):
     return msg
 
 
+def archive(attachment, sent_at, kind, archive_dir):
+    """보낸 첨부 파일을 보낸 날짜·시간 이름으로 남긴다 (PC에서는 sync_mail_files.py가 가져간다)."""
+    p = Path(attachment)
+    archive_dir = Path(archive_dir)
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    tag = "_test" if kind == "test" else ""
+    dest = archive_dir / f"{sent_at:%Y-%m-%d_%H%M%S}_{p.stem}{tag}.zip"
+    dest.write_bytes(p.read_bytes())
+    return dest
+
+
 def mail_settings():
     s = {k: os.environ.get(k, "").strip() for k in ("MAIL_USER", "MAIL_APP_PASSWORD", "MAIL_TO")}
     if not all(s.values()):
@@ -119,7 +130,7 @@ def send(msg, s, smtp_cls=smtplib.SMTP_SSL):
         smtp.send_message(msg)
 
 
-def run(test=False, collect_outcome="success", now=None, data_dir=None, smtp_cls=smtplib.SMTP_SSL, build=build_offline.build, log=print):
+def run(test=False, collect_outcome="success", now=None, data_dir=None, archive_dir=None, smtp_cls=smtplib.SMTP_SSL, build=build_offline.build, log=print):
     data_dir = Path(data_dir or DATA_DIR)
     s = mail_settings()
     if not s:
@@ -150,11 +161,14 @@ def run(test=False, collect_outcome="success", now=None, data_dir=None, smtp_cls
     except Exception as e:
         log(f"메일을 보내지 못했습니다: {type(e).__name__}: {redact(redact(e, s['MAIL_APP_PASSWORD']), s['MAIL_USER'])}")
         return 1  # 기록을 바꾸지 않으므로 다음 실행에서 다시 보낸다
+    sent_at = datetime.now(KST)
     new_state = dict(new_state)
-    new_state["last_mail_at"] = datetime.now(KST).isoformat(timespec="seconds")
+    new_state["last_mail_at"] = sent_at.isoformat(timespec="seconds")
     new_state["last_mail_kind"] = kind
     save_json(state_path, new_state)
     log(f"메일을 보냈습니다: {msg['Subject']}")
+    if attachment is not None:
+        log(f"보관했습니다: {archive(attachment, sent_at, kind, archive_dir or ROOT / 'mail_archive').name}")
     return 0
 
 

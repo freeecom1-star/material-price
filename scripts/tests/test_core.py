@@ -430,7 +430,7 @@ class TestMail(unittest.TestCase):
         logs = []
         from datetime import datetime
         kw.setdefault("now", datetime.fromisoformat("2026-12-25T09:00:00+09:00"))
-        code = self.n.run(data_dir=self.tmp, smtp_cls=self.fake_smtp(sent, kw.pop("fail", False)),
+        code = self.n.run(data_dir=self.tmp, archive_dir=self.tmp / "arc", smtp_cls=self.fake_smtp(sent, kw.pop("fail", False)),
                           build=self.fake_build, log=logs.append, **kw)
         return code, logs
 
@@ -462,6 +462,26 @@ class TestMail(unittest.TestCase):
         self.assertEqual(self.state()["last_sent_ym"], "2026-11")
         self.run_n(sent)
         self.assertEqual(len(sent), 1)
+        saved = list((self.tmp / "arc").iterdir())  # 보낸 파일만, 첨부와 똑같이 보관
+        self.assertEqual(len(saved), 1)
+        self.assertRegex(saved[0].name, r"^\d{4}-\d\d-\d\d_\d{6}_material-price_x\.zip$")
+        self.assertEqual(saved[0].read_bytes(), next(sent[0].iter_attachments()).get_content())
+
+    def test_sync_to_pc_extracts_and_keeps_existing(self):
+        import io
+        import zipfile
+        import sync_mail_files
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("material-price_2026-11.html", "<html>1</html>")
+        out = self.tmp / "pc"
+        names = ["mail_archive/2026-12-25_090000_material-price_2026-11.zip"]
+        new = sync_mail_files.sync(out, lambda: names, lambda n: buf.getvalue())
+        self.assertEqual([p.name for p in new], ["2026-12-25_090000_material-price_2026-11.html"])
+        self.assertEqual(new[0].read_text(encoding="utf-8"), "<html>1</html>")
+        new[0].write_text("mine", encoding="utf-8")
+        self.assertEqual(sync_mail_files.sync(out, lambda: names, lambda n: buf.getvalue()), [])
+        self.assertEqual(new[0].read_text(encoding="utf-8"), "mine")
 
     def test_fail_mail_has_reason_and_no_attachment(self):
         self.status("fail")
@@ -471,6 +491,7 @@ class TestMail(unittest.TestCase):
         self.assertIn("수집 실패", sent[0]["Subject"])
         self.assertIn("연결되지 않음", sent[0].get_content())
         self.assertEqual(list(sent[0].iter_attachments()), [])
+        self.assertFalse((self.tmp / "arc").exists())
 
     def test_collect_step_timeout_counts_as_fail(self):
         self.status("ok")

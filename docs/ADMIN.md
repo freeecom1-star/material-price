@@ -179,6 +179,11 @@ python scripts\backfill.py
 - Actions 실행 기록의 '메일 보내기' 단계를 엽니다. '메일 설정이 없어'면 Secrets 이름을 확인하고, 'login'·'Authentication' 오류면 앱 비밀번호를 다시 만듭니다.
 - 세 Secrets가 없으면 메일 단계는 아무것도 하지 않고 넘어갑니다(자료 수집은 그대로 됩니다).
 
+**보낸 파일을 이 PC에서 보기**
+- 메일로 보낸 파일은 저장소의 `mail_archive/`에 보낸 날짜·시간 이름으로 남습니다. 실패 알림은 첨부가 없어 남지 않습니다.
+- `Material Price` 폴더의 **`open-mail-files.bat`을 더블클릭**하면 새 파일을 받아 `mail-files` 폴더에 풀고 폴더를 엽니다. 예: `2027-01-15_090312_material-price_2026-12.html` (끝에 `_test`가 있으면 시험 발송)
+- 이미 받은 파일은 바꾸거나 지우지 않습니다. 인터넷이 없어도 전에 받은 파일은 열립니다.
+
 **내 컴퓨터에서 오프라인 파일 만들기:** `python scripts\build_offline.py` → `dist\` 폴더에 생깁니다.
 
 ## 파일 안내
@@ -193,5 +198,7 @@ python scripts\backfill.py
 | `.github/workflows/update.yml` | 매일 자동 실행 설정 | 아니오 |
 | `vendor/` | 오프라인 파일에 넣는 그래프(Chart.js 4.6.3)·엑셀(SheetJS 0.20.3) 프로그램 | 아니오 |
 | `data/mail_state.json` | 메일 보낸 기록 (자동 생성) | 아니오 |
+| `mail_archive/` | 메일로 보낸 zip 보관 (자동 생성) | 아니오 |
+| `mail-files/` | 이 PC에 받아 둔 메일 파일 (저장소에 안 올림) | 아니오 |
 | `dist/` | 만든 오프라인 파일 (저장소에 안 올림) | 아니오 |
 | `docs/PRD.md` | 기획서 | – |
