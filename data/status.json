@@ -1,5 +1,5 @@
 {
- "last_run_at": "2026-12-25T09:33:57+09:00",
+ "last_run_at": "2026-12-25T12:47:49+09:00",
  "last_result": "fail",
  "message": "관세청 서버에 연결되지 않음(750210 2026-09~2026-11: 5번 시도했지만 실패 (URLError: <urlopen error timed out>)); Cr, Mo, Mn, Fe, Cu, Al는 시도하지 않음",
  "latest_ym": "2026-11",
